@@ -4,10 +4,10 @@
 require_once __DIR__ . '/../models/User.php';
 
 // Saves the session cart to the DB before logout or session expiry.
-// $db is passed in — not fetched globally.
-function save_cart_to_db(PDO $db): void {
+function save_cart_to_db(): void {
     if (!User::isLoggedIn() || empty($_SESSION['cart'])) return;
 
+    $db      = db();
     $user_id = $_SESSION['user_id'];
 
     $stmt = $db->prepare('SELECT product_id, quantity FROM saved_carts WHERE user_id = ?');
@@ -34,16 +34,15 @@ function save_cart_to_db(PDO $db): void {
     }
 }
 
-// $userModel is a User instance with a PDO already injected.
-// $db is still needed for cart restore logic.
-function login(User $userModel, PDO $db): void {
+function login(): void {
     $error = null;
+    $db    = db();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email    = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
-        $user = $userModel->findByEmail($email);
+        $user = User::findByEmail($email);
 
         if ($user && $user->verifyPassword($password)) {
             $user->login();
@@ -77,17 +76,17 @@ function login(User $userModel, PDO $db): void {
     require __DIR__ . '/../views/login.php';
 }
 
-function register(User $userModel): void {
+function register(): void {
     $error = null;
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email    = trim($_POST['email'] ?? '');
         $password = $_POST['password'] ?? '';
 
-        $user = $userModel->create($email, $password);
+        $user = User::create(db(), $email, $password);
 
         if ($user) {
-            flash('success', 'Account created! Please login.');
+            flash('Account created! Please login.');
             header('Location: index.php?action=login');
             exit;
         }
@@ -98,8 +97,8 @@ function register(User $userModel): void {
     require __DIR__ . '/../views/register.php';
 }
 
-function logout(PDO $db): void {
-    save_cart_to_db($db);
+function logout(): void {
+    save_cart_to_db();
     User::logout();
     header('Location: index.php');
     exit;

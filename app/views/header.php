@@ -7,7 +7,7 @@ $displayUser = User::isLoggedIn() ? ($_SESSION['user_email'] ?? '') : '';
 // Check if the logged-in user is an admin (uses $db from index.php scope)
 $isAdmin = false;
 if (User::isLoggedIn() && function_exists('get_admin_user')) {
-    $adminCheck = get_admin_user($db);
+    $adminCheck = get_admin_user();
     $isAdmin    = $adminCheck && $adminCheck->isAdmin();
 }
 ?>
@@ -43,4 +43,9 @@ if (User::isLoggedIn() && function_exists('get_admin_user')) {
 </header>
 
 <main class="container">
-<?= display_flash() ?>
+<?php $flash = get_flash(); ?>
+<?php if ($flash): ?>
+  <div class="alert <?= htmlspecialchars($flash['type']) ?>">
+    <?= htmlspecialchars($flash['message']) ?>
+  </div>
+<?php endif; ?>

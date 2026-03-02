@@ -2,40 +2,43 @@
 // app/models/Product.php
 
 class Product {
-    // Same DI pattern as User: PDO is injected, not fetched globally.
-    public function __construct(private PDO $db) {}
 
-    // Return all products ordered newest first.
-    // query() is safe here because there is no user-supplied data in the SQL.
-    // For queries with user input, always use prepare() + execute() instead.
-    public function all(): array {
-        return $this->db->query('SELECT * FROM products ORDER BY id DESC')->fetchAll();
+    // ========== Static Read Methods ==========
+
+    // Call db() internally — no dependency needs to be passed in for reads.
+    public static function all(): array {
+        $db = db();
+        return $db->query('SELECT * FROM products ORDER BY id DESC')->fetchAll();
     }
 
-    // Return one product by ID, or null if not found
-    public function findById(int $id): ?array {
-        $stmt = $this->db->prepare('SELECT * FROM products WHERE id = ?');
+    public static function findById(int $id): ?array {
+        $db   = db();
+        $stmt = $db->prepare('SELECT * FROM products WHERE id = ?');
         $stmt->execute([$id]);
         $data = $stmt->fetch();
         return $data ?: null;
     }
 
-    public function create(string $name, float $price, string $imagePath = ''): void {
-        $stmt = $this->db->prepare(
+    // ========== Static Write Methods ==========
+
+    // $db is injected by the caller (e.g., Product::create(db(), ...)).
+    // This makes the dependency explicit and mirrors Breed::create(PDO $db, ...) in the midterm.
+    public static function create(PDO $db, string $name, float $price, string $imagePath = ''): void {
+        $stmt = $db->prepare(
             'INSERT INTO products (name, price, image_path) VALUES (?, ?, ?)'
         );
         $stmt->execute([$name, $price, $imagePath ?: null]);
     }
 
-    public function update(int $id, string $name, float $price, string $imagePath = ''): void {
-        $stmt = $this->db->prepare(
+    public static function update(PDO $db, int $id, string $name, float $price, string $imagePath = ''): void {
+        $stmt = $db->prepare(
             'UPDATE products SET name = ?, price = ?, image_path = ? WHERE id = ?'
         );
         $stmt->execute([$name, $price, $imagePath ?: null, $id]);
     }
 
-    public function delete(int $id): void {
-        $stmt = $this->db->prepare('DELETE FROM products WHERE id = ?');
+    public static function delete(PDO $db, int $id): void {
+        $stmt = $db->prepare('DELETE FROM products WHERE id = ?');
         $stmt->execute([$id]);
     }
 }

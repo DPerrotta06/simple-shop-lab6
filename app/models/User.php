@@ -6,54 +6,54 @@ class User {
     public string $email;
     public string $passwordHash;
 
-    // The PDO connection is passed in — no global db() call inside this class.
-    // This is Dependency Injection: the class receives what it needs instead of fetching it.
-    public function __construct(
-        private PDO $db,
-        ?int $id = null,
-        string $email = '',
-        string $passwordHash = ''
-    ) {
+    // Constructor only sets properties — no PDO here.
+    // Static methods below are responsible for database access.
+    public function __construct(?int $id, string $email, string $passwordHash) {
         $this->id           = $id;
         $this->email        = $email;
         $this->passwordHash = $passwordHash;
     }
 
-    // ========== Methods that need the database ==========
+    // ========== Static Read Methods ==========
 
-    public function findByEmail(string $email): ?User {
-        $stmt = $this->db->prepare('SELECT * FROM users WHERE email = ?');
+    public static function findByEmail(string $email): ?User {
+        $db   = db();
+        $stmt = $db->prepare('SELECT * FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $data = $stmt->fetch();
         if (!$data) return null;
-        return new User($this->db, $data['id'], $data['email'], $data['password_hash']);
+        return new User($data['id'], $data['email'], $data['password_hash']);
     }
 
-    public function findById(int $id): ?User {
-        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ?');
+    public static function findById(int $id): ?User {
+        $db   = db();
+        $stmt = $db->prepare('SELECT * FROM users WHERE id = ?');
         $stmt->execute([$id]);
         $data = $stmt->fetch();
         if (!$data) return null;
-        return new User($this->db, $data['id'], $data['email'], $data['password_hash']);
+        return new User($data['id'], $data['email'], $data['password_hash']);
     }
 
-    public function create(string $email, string $password): ?User {
+    // ========== Static Write Methods ==========
+
+    // $db is injected by the caller (e.g., User::create(db(), ...)).
+    public static function create(PDO $db, string $email, string $password): ?User {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return null;
 
         $pattern = '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$/';
         if (!preg_match($pattern, $password)) return null;
 
-        if ($this->findByEmail($email) !== null) return null;
+        if (self::findByEmail($email) !== null) return null;
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $this->db->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
+        $stmt = $db->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
         $stmt->execute([$email, $hash]);
 
-        $id = (int) $this->db->lastInsertId();
-        return new User($this->db, $id, $email, $hash);
+        $id = (int) $db->lastInsertId();
+        return new User($id, $email, $hash);
     }
 
-    // ========== Methods that only touch this object / $_SESSION ==========
+    // ========== Instance Methods ==========
 
     public function verifyPassword(string $password): bool {
         return password_verify($password, $this->passwordHash);

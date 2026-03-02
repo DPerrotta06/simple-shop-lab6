@@ -15,7 +15,7 @@ function process_checkout()
 
   // Check if cart has items
   if (empty($_SESSION['cart'])) {
-    flash('error', 'Your cart is empty. Add some items before checking out.');
+    flash('Your cart is empty. Add some items before checking out.', 'error');
     header('Location: index.php?action=cart');
     exit;
   }
@@ -84,7 +84,7 @@ function process_checkout()
   } catch (Exception $e) {
     // Rollback on error
     $db->rollBack();
-    flash('error', 'There was an error processing your order. Please try again.');
+    flash('There was an error processing your order. Please try again.', 'error');
     header('Location: index.php?action=cart');
     exit;
   }
