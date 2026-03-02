@@ -113,6 +113,49 @@ With writes, *you* care, because you might want to tie two writes together ("ins
 AND the order items — or cancel both if something goes wrong"). To do that, both writes must
 share the exact same connection, so you hold onto it and hand it to each one yourself.
 
+### Connection to the Singleton pattern
+
+The `db()` function is itself a **Singleton** — it uses a `static` variable to ensure only
+one PDO instance is ever created, no matter how many times it is called:
+
+```php
+// app/db.php
+function db(): PDO {
+    static $pdo = [];
+    if (isset($pdo[$key])) return $pdo[$key];  // same instance every time
+    $pdo[$key] = new PDO(...);
+    return $pdo[$key];
+}
+```
+
+These two patterns are complementary here:
+
+**The Singleton is why calling `db()` inside read methods is safe.**
+Every call returns the exact same object, so there is no hidden connection being created —
+the method quietly gets the one shared instance. No waste, no surprise.
+
+**The Singleton is also why injecting `$db` into write methods is meaningful.**
+A transaction is *state* on that shared object. When you open a transaction and then pass
+`$db` to a write method, that method receives the same stateful object — the open transaction
+is still there:
+
+```php
+$db = db();
+$db->beginTransaction();
+
+Product::create($db, ...);  // ← same object, sees the open transaction
+Order::create($db, ...);    // ← same object, same transaction
+
+$db->commit();
+```
+
+If write methods called `db()` internally instead, they would technically get the same object
+(Singleton guarantees it), but the intent would be invisible — you could not tell from reading
+the code that these calls share a connection with an open transaction on it.
+
+**Short version:** the Singleton makes DI unnecessary for reads (same object either way),
+and DI makes the *shared statefulness* of that Singleton explicit and safe for writes.
+
 ### Where to look in this project
 
 | File | What it shows |
