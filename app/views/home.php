@@ -5,6 +5,13 @@
   <div class="alert error">No instruments available. Run <code>php scripts/seed.php</code> to add demo instruments.</div>
 <?php endif; ?>
 
+<form method="GET" action="index.php" style="margin-bottom: 1rem;">
+  <input type="hidden" name="action" value="home">
+  <input type="text" name="q" placeholder="Search instruments..."
+         value="<?= htmlspecialchars($_GET['q'] ?? '') ?>">
+  <button type="submit">Search</button>
+</form>
+
 <div class="grid">
 <?php foreach ($products as $p): ?>
   <div class="card">

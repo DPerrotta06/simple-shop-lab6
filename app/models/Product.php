@@ -11,6 +11,13 @@ class Product {
         return $db->query('SELECT * FROM products ORDER BY id DESC')->fetchAll();
     }
 
+    public static function search(string $term): array {
+        $db   = db();
+        $stmt = $db->prepare('SELECT * FROM products WHERE name LIKE ? ORDER BY id DESC');
+        $stmt->execute(["%{$term}%"]);
+        return $stmt->fetchAll();
+    }
+
     public static function findById(int $id): ?array {
         $db   = db();
         $stmt = $db->prepare('SELECT * FROM products WHERE id = ?');
