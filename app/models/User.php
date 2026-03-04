@@ -17,7 +17,7 @@ class User {
     // ========== Static Read Methods ==========
 
     public static function findByEmail(string $email): ?User {
-        $db   = db();
+        $db = db();
         $stmt = $db->prepare('SELECT * FROM users WHERE email = ?');
         $stmt->execute([$email]);
         $data = $stmt->fetch();
